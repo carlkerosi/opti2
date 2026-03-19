@@ -1,14 +1,23 @@
 import { useState, useMemo } from 'react'
-import { PlusCircle, Search, User, Clipboard, UserPlus, FileText, Trash2, Calendar, Phone, Mail, X, ArrowLeft } from 'lucide-react'
+import { PlusCircle, Search, User, Clipboard, UserPlus, FileText, Trash2, Calendar, Phone, Mail, X, ArrowLeft, ShoppingCart, DollarSign, Lock, LogOut, Package } from 'lucide-react'
 import { useLocalStorage } from './useLocalStorage'
 
 function App() {
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useLocalStorage('opticare-admin-login', false)
+  const [adminPassword, setAdminPassword] = useState('')
+  const [adminLoginError, setAdminLoginError] = useState('')
+  const ADMIN_PASSWORD = 'admin123' // Simple password for demo
+
   const [activeTab, setActiveTab] = useState('dashboard')
   const [patients, setPatients] = useLocalStorage('opticare-patients', [])
   const [prescriptions, setPrescriptions] = useLocalStorage('opticare-prescriptions', [])
+  const [frames, setFrames] = useLocalStorage('opticare-frames', [])
+  const [payments, setPayments] = useLocalStorage('opticare-payments', [])
   const [searchTerm, setSearchTerm] = useState('')
   const [showPatientForm, setShowPatientForm] = useState(false)
   const [showPrescriptionForm, setShowPrescriptionForm] = useState(false)
+  const [showFrameForm, setShowFrameForm] = useState(false)
+  const [showPaymentForm, setShowPaymentForm] = useState(false)
   const [selectedPatientId, setSelectedPatientId] = useState(null)
   const [viewingPatientId, setViewingPatientId] = useState(null)
 
@@ -26,7 +35,17 @@ function App() {
     date: new Date().toISOString().split('T')[0],
     sphereL: '0.00', cylinderL: '0.00', axisL: '0',
     sphereR: '0.00', cylinderR: '0.00', axisR: '0',
-    add: '0.00', notes: ''
+    add: '0.00', notes: '', frameId: ''
+  })
+
+  // Frame Form State
+  const [newFrame, setNewFrame] = useState({
+    name: '', material: '', color: '', buyingPrice: '0', sellingPrice: '0', quantity: '0'
+  })
+
+  // Payment Form State
+  const [newPayment, setNewPayment] = useState({
+    prescriptionId: '', patientName: '', amount: '0', method: 'cash', date: new Date().toISOString().split('T')[0], notes: ''
   })
 
   // Filtered Patients
@@ -87,34 +106,143 @@ function App() {
     }
   }
 
+  const handleAddFrame = (e) => {
+    e.preventDefault()
+    const frameToAdd = { ...newFrame, id: Date.now().toString(), createdAt: new Date().toISOString() }
+    setFrames([...frames, frameToAdd])
+    setNewFrame({ name: '', material: '', color: '', buyingPrice: '0', sellingPrice: '0', quantity: '0' })
+    setShowFrameForm(false)
+    setActiveTab('frames')
+  }
+
+  const handleDeleteFrame = (id) => {
+    if (confirm('Are you sure you want to delete this frame from inventory?')) {
+      setFrames(frames.filter(f => f.id !== id))
+    }
+  }
+
+  const handleRestockFrame = (id, amount) => {
+    setFrames(frames.map(f =>
+      f.id === id ? { ...f, quantity: (parseInt(f.quantity) + parseInt(amount)).toString() } : f
+    ))
+  }
+
+  const handleAddPayment = (e) => {
+    e.preventDefault()
+    const paymentToAdd = { ...newPayment, id: Date.now().toString(), createdAt: new Date().toISOString() }
+    setPayments([...payments, paymentToAdd])
+    setNewPayment({ prescriptionId: '', patientName: '', amount: '0', method: 'cash', date: new Date().toISOString().split('T')[0], notes: '' })
+    setShowPaymentForm(false)
+    setActiveTab('payments')
+  }
+
+  const handleDeletePayment = (id) => {
+    if (confirm('Are you sure you want to delete this payment record?')) {
+      setPayments(payments.filter(p => p.id !== id))
+    }
+  }
+
+  const handleAdminLogin = (e) => {
+    e.preventDefault()
+    if (adminPassword === ADMIN_PASSWORD) {
+      setIsAdminLoggedIn(true)
+      setAdminPassword('')
+      setAdminLoginError('')
+    } else {
+      setAdminLoginError('Incorrect password')
+    }
+  }
+
+  const handleAdminLogout = () => {
+    setIsAdminLoggedIn(false)
+    setAdminPassword('')
+  }
+
+  // Admin Login Screen
+  if (!isAdminLoggedIn) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 max-w-md w-full">
+          <div className="flex items-center justify-center gap-3 mb-8">
+            <Lock className="text-blue-600 w-8 h-8" />
+            <h1 className="text-3xl font-black text-gray-900">OptiCare Admin</h1>
+          </div>
+          <p className="text-gray-500 text-center mb-8">Enter password to access admin panel</p>
+
+          <form onSubmit={handleAdminLogin} className="space-y-6">
+            <div>
+              <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Admin Password</label>
+              <input
+                type="password"
+                value={adminPassword}
+                onChange={(e) => {
+                  setAdminPassword(e.target.value)
+                  setAdminLoginError('')
+                }}
+                placeholder="Enter password"
+                className="w-full px-6 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+              />
+              {adminLoginError && <p className="text-red-500 text-sm mt-2 font-semibold">{adminLoginError}</p>}
+            </div>
+            <button
+              type="submit"
+              className="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-lg active:scale-95"
+            >
+              Access Admin Panel
+            </button>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col w-full max-w-none p-0 overflow-x-hidden">
       {/* Navbar */}
       <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center">
-            <div className="flex items-center gap-2 cursor-pointer" onClick={() => { setActiveTab('dashboard'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); }}>
+            <div className="flex items-center gap-2 cursor-pointer" onClick={() => { setActiveTab('dashboard'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}>
               <Clipboard className="text-blue-600 w-8 h-8" />
               <span className="text-xl font-bold text-gray-900 tracking-tight">OptiCare</span>
             </div>
-            <div className="flex gap-2 sm:gap-4">
+            <div className="flex gap-2 sm:gap-4 items-center">
               <button
-                onClick={() => { setActiveTab('dashboard'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); }}
+                onClick={() => { setActiveTab('dashboard'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
                 className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'dashboard' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
               >
                 Dashboard
               </button>
               <button
-                onClick={() => { setActiveTab('patients'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); }}
+                onClick={() => { setActiveTab('patients'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
                 className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'patients' && !viewingPatientId ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
               >
                 Patients
               </button>
               <button
-                onClick={() => { setActiveTab('prescriptions'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); }}
+                onClick={() => { setActiveTab('prescriptions'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
                 className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'prescriptions' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
               >
                 Prescriptions
+              </button>
+              <button
+                onClick={() => { setActiveTab('frames'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
+                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'frames' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+              >
+                Frames
+              </button>
+              <button
+                onClick={() => { setActiveTab('payments'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
+                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'payments' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+              >
+                Payments
+              </button>
+              <button
+                onClick={handleAdminLogout}
+                className="px-3 py-2 text-sm font-semibold text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all"
+                title="Logout"
+              >
+                <LogOut size={18} />
               </button>
             </div>
           </div>
@@ -902,13 +1030,432 @@ function App() {
                 </div>
                 
                 <div className="pt-6">
-                  <button 
+                  <button
                     type="submit"
                     className="w-full bg-blue-600 text-white py-6 rounded-[2rem] font-black text-xl hover:bg-blue-700 transition-all shadow-xl hover:shadow-blue-500/20 active:scale-[0.98]"
                   >
                     Authorize & Save Prescription
                   </button>
                   <p className="text-center text-gray-400 text-xs mt-6 uppercase tracking-widest font-bold">Clinical Authorization Required</p>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* FRAMES TAB */}
+        {activeTab === 'frames' && !showFrameForm && (
+          <div className="animate-in fade-in duration-300">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+              <div>
+                <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Frame Inventory</h2>
+                <p className="text-gray-500 mt-1">Manage optical frame stock, costs and selling prices</p>
+              </div>
+              <button
+                onClick={() => setShowFrameForm(true)}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-lg active:scale-95"
+              >
+                <PlusCircle size={20} strokeWidth={2.5} />
+                Add Frame
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
+                <div className="flex items-center gap-4">
+                  <div className="bg-blue-50 p-3 rounded-xl text-blue-600">
+                    <Package size={24} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Total Frame Types</p>
+                    <p className="text-2xl font-black text-gray-900">{frames.length}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
+                <div className="flex items-center gap-4">
+                  <div className="bg-green-50 p-3 rounded-xl text-green-600">
+                    <Package size={24} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Total in Stock</p>
+                    <p className="text-2xl font-black text-gray-900">{frames.reduce((sum, f) => sum + parseInt(f.quantity), 0)}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
+                <div className="flex items-center gap-4">
+                  <div className="bg-purple-50 p-3 rounded-xl text-purple-600">
+                    <DollarSign size={24} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Inventory Value</p>
+                    <p className="text-2xl font-black text-gray-900">
+                      KES {frames.reduce((sum, f) => sum + (parseInt(f.sellingPrice) * parseInt(f.quantity)), 0).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              {frames.length > 0 ? (
+                frames.map(frame => (
+                  <div key={frame.id} className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-8 group hover:shadow-md transition-all">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-6">
+                      <div>
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Frame Name</p>
+                        <h3 className="text-2xl font-black text-gray-900">{frame.name}</h3>
+                        <p className="text-sm text-gray-500 mt-2">{frame.material} • {frame.color}</p>
+                      </div>
+                      <div className="bg-blue-50 rounded-xl p-4 border border-blue-100">
+                        <p className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-2">Stock Level</p>
+                        <p className="text-3xl font-black text-blue-600">{frame.quantity}</p>
+                      </div>
+                      <div className="bg-green-50 rounded-xl p-4 border border-green-100">
+                        <p className="text-[10px] font-black text-green-400 uppercase tracking-widest mb-2">Profit per Unit</p>
+                        <p className="text-2xl font-black text-green-600">KES {(parseInt(frame.sellingPrice) - parseInt(frame.buyingPrice)).toLocaleString()}</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 border-t border-gray-100 pt-6">
+                      <div>
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Buying Price</p>
+                        <p className="text-lg font-bold text-gray-700">KES {parseInt(frame.buyingPrice).toLocaleString()}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Selling Price</p>
+                        <p className="text-lg font-bold text-gray-700">KES {parseInt(frame.sellingPrice).toLocaleString()}</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Total Stock Value</p>
+                        <p className="text-lg font-bold text-gray-700">KES {(parseInt(frame.sellingPrice) * parseInt(frame.quantity)).toLocaleString()}</p>
+                      </div>
+                      <div className="flex items-end gap-2">
+                        <button
+                          onClick={() => {
+                            const amount = prompt(`Restock ${frame.name}. Enter quantity:`, '1');
+                            if (amount) handleRestockFrame(frame.id, amount);
+                          }}
+                          className="flex-1 px-3 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition-all text-sm"
+                        >
+                          Restock
+                        </button>
+                        <button
+                          onClick={() => handleDeleteFrame(frame.id)}
+                          className="px-3 py-2 text-red-400 hover:bg-red-50 rounded-lg transition-all"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="py-24 bg-white rounded-3xl border border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400 italic">
+                   <Package className="w-16 h-16 mb-4 opacity-10" />
+                   <p className="text-xl font-bold text-gray-900 mb-1">No frames in inventory</p>
+                   <p className="text-sm">Start by adding your first frame type</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* FRAME FORM */}
+        {showFrameForm && (
+          <div className="max-w-2xl mx-auto animate-in slide-in-from-bottom-6 duration-500">
+            <button
+              onClick={() => setShowFrameForm(false)}
+              className="flex items-center gap-2 text-gray-500 hover:text-gray-900 mb-8 transition-colors font-bold group"
+            >
+              <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
+              Back to Inventory
+            </button>
+            <div className="bg-white rounded-[2rem] shadow-2xl border border-gray-100 p-8 sm:p-12">
+              <div className="mb-10">
+                <h2 className="text-3xl font-black text-gray-900 tracking-tight">Add New Frame Type</h2>
+                <p className="text-gray-500 mt-2">Complete all fields to add frame to inventory</p>
+              </div>
+
+              <form onSubmit={handleAddFrame} className="space-y-10">
+                <div className="space-y-6">
+                  <h3 className="text-sm font-black text-blue-600 uppercase tracking-widest flex items-center gap-2">
+                    <Package size={16} /> Frame Details
+                  </h3>
+                  <div>
+                    <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Frame Name *</label>
+                    <input
+                      required
+                      type="text"
+                      value={newFrame.name}
+                      onChange={e => setNewFrame({...newFrame, name: e.target.value})}
+                      placeholder="e.g. Classic Titanium Rimless"
+                      className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Material *</label>
+                      <input
+                        required
+                        type="text"
+                        value={newFrame.material}
+                        onChange={e => setNewFrame({...newFrame, material: e.target.value})}
+                        placeholder="e.g. Titanium"
+                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Color *</label>
+                      <input
+                        required
+                        type="text"
+                        value={newFrame.color}
+                        onChange={e => setNewFrame({...newFrame, color: e.target.value})}
+                        placeholder="e.g. Black"
+                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-6 pt-10 border-t border-gray-100">
+                  <h3 className="text-sm font-black text-blue-600 uppercase tracking-widest flex items-center gap-2">
+                    <DollarSign size={16} /> Pricing & Stock
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                    <div>
+                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Buying Price (KES) *</label>
+                      <input
+                        required
+                        type="number"
+                        value={newFrame.buyingPrice}
+                        onChange={e => setNewFrame({...newFrame, buyingPrice: e.target.value})}
+                        placeholder="0"
+                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Selling Price (KES) *</label>
+                      <input
+                        required
+                        type="number"
+                        value={newFrame.sellingPrice}
+                        onChange={e => setNewFrame({...newFrame, sellingPrice: e.target.value})}
+                        placeholder="0"
+                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Initial Quantity *</label>
+                      <input
+                        required
+                        type="number"
+                        value={newFrame.quantity}
+                        onChange={e => setNewFrame({...newFrame, quantity: e.target.value})}
+                        placeholder="0"
+                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-6">
+                  <button
+                    type="submit"
+                    className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl hover:bg-blue-700 transition-all shadow-xl hover:shadow-blue-500/20 active:scale-[0.98]"
+                  >
+                    Add Frame to Inventory
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* PAYMENTS TAB */}
+        {activeTab === 'payments' && !showPaymentForm && (
+          <div className="animate-in fade-in duration-300">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+              <div>
+                <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Payment Records</h2>
+                <p className="text-gray-500 mt-1">Track Mpesa and cash payments from patients</p>
+              </div>
+              <button
+                onClick={() => setShowPaymentForm(true)}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-lg active:scale-95"
+              >
+                <PlusCircle size={20} strokeWidth={2.5} />
+                Record Payment
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
+                <div className="flex items-center gap-4">
+                  <div className="bg-blue-50 p-3 rounded-xl text-blue-600">
+                    <DollarSign size={24} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Total Payments</p>
+                    <p className="text-2xl font-black text-gray-900">KES {payments.reduce((sum, p) => sum + parseInt(p.amount), 0).toLocaleString()}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
+                <div className="flex items-center gap-4">
+                  <div className="bg-green-50 p-3 rounded-xl text-green-600">
+                    <DollarSign size={24} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Cash Payments</p>
+                    <p className="text-2xl font-black text-gray-900">KES {payments.filter(p => p.method === 'cash').reduce((sum, p) => sum + parseInt(p.amount), 0).toLocaleString()}</p>
+                  </div>
+                </div>
+              </div>
+              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
+                <div className="flex items-center gap-4">
+                  <div className="bg-purple-50 p-3 rounded-xl text-purple-600">
+                    <DollarSign size={24} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-500">Mpesa Payments</p>
+                    <p className="text-2xl font-black text-gray-900">KES {payments.filter(p => p.method === 'mpesa').reduce((sum, p) => sum + parseInt(p.amount), 0).toLocaleString()}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-6">
+              {payments.length > 0 ? (
+                payments.sort((a, b) => new Date(b.date) - new Date(a.date)).map(payment => (
+                  <div key={payment.id} className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-8 group hover:shadow-md transition-all">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                      <div>
+                        <h3 className="text-2xl font-black text-gray-900">{payment.patientName}</h3>
+                        <p className="text-sm text-gray-500 flex items-center gap-2 mt-2 font-bold uppercase tracking-widest">
+                          <Calendar size={14} className="text-blue-500" /> {new Date(payment.date).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div className={`px-6 py-3 rounded-xl font-black uppercase text-sm tracking-widest ${payment.method === 'mpesa' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'}`}>
+                          {payment.method === 'mpesa' ? 'MPESA' : 'CASH'}
+                        </div>
+                        <p className="text-3xl font-black text-gray-900">KES {parseInt(payment.amount).toLocaleString()}</p>
+                        <button
+                          onClick={() => handleDeletePayment(payment.id)}
+                          className="p-2 text-red-400 hover:text-red-500 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
+                        >
+                          <Trash2 size={20} />
+                        </button>
+                      </div>
+                    </div>
+                    {payment.notes && (
+                      <div className="border-t border-gray-100 pt-4 mt-4">
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Notes</p>
+                        <p className="text-gray-600">{payment.notes}</p>
+                      </div>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <div className="py-24 bg-white rounded-3xl border border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400 italic">
+                   <DollarSign className="w-16 h-16 mb-4 opacity-10" />
+                   <p className="text-xl font-bold text-gray-900 mb-1">No payments recorded yet</p>
+                   <p className="text-sm">Start recording patient payments</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* PAYMENT FORM */}
+        {showPaymentForm && (
+          <div className="max-w-2xl mx-auto animate-in slide-in-from-bottom-6 duration-500">
+            <button
+              onClick={() => setShowPaymentForm(false)}
+              className="flex items-center gap-2 text-gray-500 hover:text-gray-900 mb-8 transition-colors font-bold group"
+            >
+              <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" />
+              Back to Payments
+            </button>
+            <div className="bg-white rounded-[2rem] shadow-2xl border border-gray-100 p-8 sm:p-12">
+              <div className="mb-10">
+                <h2 className="text-3xl font-black text-gray-900 tracking-tight">Record Payment</h2>
+                <p className="text-gray-500 mt-2">Log patient payment for services rendered</p>
+              </div>
+
+              <form onSubmit={handleAddPayment} className="space-y-10">
+                <div className="space-y-6">
+                  <h3 className="text-sm font-black text-blue-600 uppercase tracking-widest flex items-center gap-2">
+                    <DollarSign size={16} /> Payment Details
+                  </h3>
+                  <div>
+                    <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Patient Name *</label>
+                    <input
+                      required
+                      type="text"
+                      value={newPayment.patientName}
+                      onChange={e => setNewPayment({...newPayment, patientName: e.target.value})}
+                      placeholder="e.g. John Doe"
+                      className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Payment Amount (KES) *</label>
+                      <input
+                        required
+                        type="number"
+                        value={newPayment.amount}
+                        onChange={e => setNewPayment({...newPayment, amount: e.target.value})}
+                        placeholder="0"
+                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Payment Method *</label>
+                      <select
+                        required
+                        value={newPayment.method}
+                        onChange={e => setNewPayment({...newPayment, method: e.target.value})}
+                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                      >
+                        <option value="cash">Cash</option>
+                        <option value="mpesa">Mpesa</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Payment Date *</label>
+                    <input
+                      required
+                      type="date"
+                      value={newPayment.date}
+                      onChange={e => setNewPayment({...newPayment, date: e.target.value})}
+                      className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Notes</label>
+                    <textarea
+                      rows={3}
+                      value={newPayment.notes}
+                      onChange={e => setNewPayment({...newPayment, notes: e.target.value})}
+                      placeholder="e.g. Payment for prescription #123, partial payment, etc."
+                      className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50 resize-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-6">
+                  <button
+                    type="submit"
+                    className="w-full bg-blue-600 text-white py-5 rounded-[2rem] font-black text-xl hover:bg-blue-700 transition-all shadow-xl hover:shadow-blue-500/20 active:scale-[0.98]"
+                  >
+                    Record Payment
+                  </button>
                 </div>
               </form>
             </div>
