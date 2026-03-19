@@ -206,54 +206,40 @@ function App() {
               <Clipboard className="text-blue-600 w-8 h-8" />
               <span className="text-xl font-bold text-gray-900 tracking-tight">OptiCare</span>
             </div>
-            <div className="flex gap-1 sm:gap-1 items-center flex-wrap justify-end">
-              {/* Optician Admin Section */}
-              <div className="flex items-center gap-1">
-                <div className="hidden sm:block px-2 py-1 text-[10px] font-black text-gray-400 uppercase tracking-widest">Admin</div>
-                <button
-                  onClick={() => { setActiveTab('dashboard'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
-                  className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'dashboard' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
-                >
-                  Dashboard
-                </button>
-                <button
-                  onClick={() => { setActiveTab('frames'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
-                  className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'frames' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
-                >
-                  Frames
-                </button>
-                <button
-                  onClick={() => { setActiveTab('payments'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
-                  className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'payments' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
-                >
-                  Payments
-                </button>
-              </div>
-
-              {/* Divider */}
-              <div className="hidden sm:block h-6 w-px bg-gray-200 mx-1"></div>
-
-              {/* Patient Records Section */}
-              <div className="flex items-center gap-1">
-                <div className="hidden sm:block px-2 py-1 text-[10px] font-black text-gray-400 uppercase tracking-widest">Patients</div>
-                <button
-                  onClick={() => { setActiveTab('patients'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
-                  className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'patients' && !viewingPatientId ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
-                >
-                  Records
-                </button>
-                <button
-                  onClick={() => { setActiveTab('prescriptions'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
-                  className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'prescriptions' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
-                >
-                  Prescriptions
-                </button>
-              </div>
-
-              {/* Logout */}
+            <div className="flex gap-2 sm:gap-4 items-center">
+              <button
+                onClick={() => { setActiveTab('dashboard'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
+                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'dashboard' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+              >
+                Dashboard
+              </button>
+              <button
+                onClick={() => { setActiveTab('patients'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
+                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'patients' && !viewingPatientId ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+              >
+                Patients
+              </button>
+              <button
+                onClick={() => { setActiveTab('prescriptions'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
+                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'prescriptions' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+              >
+                Prescriptions
+              </button>
+              <button
+                onClick={() => { setActiveTab('frames'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
+                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'frames' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+              >
+                Frames
+              </button>
+              <button
+                onClick={() => { setActiveTab('payments'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
+                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'payments' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+              >
+                Payments
+              </button>
               <button
                 onClick={handleAdminLogout}
-                className="px-3 py-2 text-sm font-semibold text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all ml-auto"
+                className="px-3 py-2 text-sm font-semibold text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all"
                 title="Logout"
               >
                 <LogOut size={18} />
