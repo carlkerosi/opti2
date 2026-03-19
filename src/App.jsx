@@ -3,10 +3,13 @@ import { PlusCircle, Search, User, Clipboard, UserPlus, FileText, Trash2, Calend
 import { useLocalStorage } from './useLocalStorage'
 
 function App() {
-  const [isAdminLoggedIn, setIsAdminLoggedIn] = useLocalStorage('opticare-admin-login', false)
-  const [adminPassword, setAdminPassword] = useState('')
-  const [adminLoginError, setAdminLoginError] = useState('')
-  const ADMIN_PASSWORD = 'admin123' // Simple password for demo
+  const [isLoggedIn, setIsLoggedIn] = useLocalStorage('opticare-login', false)
+  const [userRole, setUserRole] = useLocalStorage('opticare-role', null) // 'admin' or 'optician'
+  const [password, setPassword] = useState('')
+  const [loginError, setLoginError] = useState('')
+  const [selectedRole, setSelectedRole] = useState(null) // 'admin' or 'optician' - for role selection
+  const ADMIN_PASSWORD = 'admin123'
+  const OPTICIAN_PASSWORD = 'optician123'
 
   const [activeTab, setActiveTab] = useState('dashboard')
   const [patients, setPatients] = useLocalStorage('opticare-patients', [])
@@ -142,53 +145,92 @@ function App() {
     }
   }
 
-  const handleAdminLogin = (e) => {
+  const handleLogin = (e) => {
     e.preventDefault()
-    if (adminPassword === ADMIN_PASSWORD) {
-      setIsAdminLoggedIn(true)
-      setAdminPassword('')
-      setAdminLoginError('')
+    if (!selectedRole) {
+      setLoginError('Please select a role')
+      return
+    }
+
+    const correctPassword = selectedRole === 'admin' ? ADMIN_PASSWORD : OPTICIAN_PASSWORD
+
+    if (password === correctPassword) {
+      setIsLoggedIn(true)
+      setUserRole(selectedRole)
+      setPassword('')
+      setLoginError('')
+      setSelectedRole(null)
     } else {
-      setAdminLoginError('Incorrect password')
+      setLoginError('Incorrect password')
     }
   }
 
-  const handleAdminLogout = () => {
-    setIsAdminLoggedIn(false)
-    setAdminPassword('')
+  const handleLogout = () => {
+    setIsLoggedIn(false)
+    setUserRole(null)
+    setPassword('')
+    setSelectedRole(null)
   }
 
-  // Admin Login Screen
-  if (!isAdminLoggedIn) {
+  // Login Screen
+  if (!isLoggedIn) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 max-w-md w-full">
           <div className="flex items-center justify-center gap-3 mb-8">
             <Lock className="text-blue-600 w-8 h-8" />
-            <h1 className="text-3xl font-black text-gray-900">OptiCare Admin</h1>
+            <h1 className="text-3xl font-black text-gray-900">OptiCare</h1>
           </div>
-          <p className="text-gray-500 text-center mb-8">Enter password to access admin panel</p>
+          <p className="text-gray-500 text-center mb-8">Select your role and enter password</p>
 
-          <form onSubmit={handleAdminLogin} className="space-y-6">
+          <form onSubmit={handleLogin} className="space-y-6">
             <div>
-              <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Admin Password</label>
+              <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-3">Select Role *</label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole('admin')}
+                  className={`p-4 rounded-xl font-bold border-2 transition-all ${selectedRole === 'admin' ? 'border-blue-600 bg-blue-50 text-blue-600' : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300'}`}
+                >
+                  Admin
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole('optician')}
+                  className={`p-4 rounded-xl font-bold border-2 transition-all ${selectedRole === 'optician' ? 'border-blue-600 bg-blue-50 text-blue-600' : 'border-gray-200 bg-white text-gray-700 hover:border-blue-300'}`}
+                >
+                  Optician
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Password</label>
               <input
                 type="password"
-                value={adminPassword}
+                value={password}
                 onChange={(e) => {
-                  setAdminPassword(e.target.value)
-                  setAdminLoginError('')
+                  setPassword(e.target.value)
+                  setLoginError('')
                 }}
                 placeholder="Enter password"
                 className="w-full px-6 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
               />
-              {adminLoginError && <p className="text-red-500 text-sm mt-2 font-semibold">{adminLoginError}</p>}
+              {loginError && <p className="text-red-500 text-sm mt-2 font-semibold">{loginError}</p>}
             </div>
+
+            <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-lg">
+              <p className="font-bold mb-1">Demo Credentials:</p>
+              <p>Admin: admin123</p>
+              <p>Optician: optician123</p>
+            </div>
+
             <button
               type="submit"
-              className="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-lg active:scale-95"
+              disabled={!selectedRole}
+              className="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Access Admin Panel
+              Login
             </button>
           </form>
         </div>
@@ -225,21 +267,28 @@ function App() {
               >
                 Prescriptions
               </button>
+
+              {/* Admin-only tabs */}
+              {userRole === 'admin' && (
+                <>
+                  <button
+                    onClick={() => { setActiveTab('frames'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
+                    className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'frames' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+                  >
+                    Frames
+                  </button>
+                  <button
+                    onClick={() => { setActiveTab('payments'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
+                    className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'payments' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+                  >
+                    Payments
+                  </button>
+                </>
+              )}
+
               <button
-                onClick={() => { setActiveTab('frames'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
-                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'frames' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
-              >
-                Frames
-              </button>
-              <button
-                onClick={() => { setActiveTab('payments'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); setShowFrameForm(false); setShowPaymentForm(false); }}
-                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'payments' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
-              >
-                Payments
-              </button>
-              <button
-                onClick={handleAdminLogout}
-                className="px-3 py-2 text-sm font-semibold text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all"
+                onClick={handleLogout}
+                className="px-3 py-2 text-sm font-semibold text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-all ml-auto"
                 title="Logout"
               >
                 <LogOut size={18} />
@@ -1044,7 +1093,7 @@ function App() {
         )}
 
         {/* FRAMES TAB */}
-        {activeTab === 'frames' && !showFrameForm && (
+        {userRole === 'admin' && activeTab === 'frames' && !showFrameForm && (
           <div className="animate-in fade-in duration-300">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
               <div>
