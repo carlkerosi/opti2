@@ -1324,7 +1324,7 @@ function App() {
         )}
 
         {/* PAYMENTS TAB */}
-        {activeTab === 'payments' && !showPaymentForm && (
+        {userRole === 'admin' && activeTab === 'payments' && !showPaymentForm && (
           <div className="animate-in fade-in duration-300">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
               <div>
