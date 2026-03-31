@@ -48,7 +48,13 @@ function App() {
 
   // Payment Form State
   const [newPayment, setNewPayment] = useState({
-    prescriptionId: '', patientName: '', amount: '0', method: 'cash', date: new Date().toISOString().split('T')[0], notes: ''
+    patientId: '',
+    prescriptionId: '',
+    patientName: '',
+    amount: '0',
+    method: 'cash',
+    date: new Date().toISOString().split('T')[0],
+    notes: ''
   })
 
   // Filtered Patients
@@ -134,7 +140,7 @@ function App() {
     e.preventDefault()
     const paymentToAdd = { ...newPayment, id: Date.now().toString(), createdAt: new Date().toISOString() }
     setPayments([...payments, paymentToAdd])
-    setNewPayment({ prescriptionId: '', patientName: '', amount: '0', method: 'cash', date: new Date().toISOString().split('T')[0], notes: '' })
+    setNewPayment({ patientId: '', prescriptionId: '', patientName: '', amount: '0', method: 'cash', date: new Date().toISOString().split('T')[0], notes: '' })
     setShowPaymentForm(false)
     setActiveTab('payments')
   }
@@ -170,6 +176,21 @@ function App() {
     setUserRole(null)
     setPassword('')
     setSelectedRole(null)
+  }
+
+  const openPaymentForm = ({ patientId = '', patientName = '', prescriptionId = '', notes = '', amount = '0' }) => {
+    setNewPayment({
+      patientId,
+      prescriptionId,
+      patientName,
+      amount,
+      method: 'cash',
+      date: new Date().toISOString().split('T')[0],
+      notes,
+    })
+    setShowPaymentForm(true)
+    setActiveTab('payments')
+    setViewingPatientId(null)
   }
 
   // Login Screen
@@ -453,7 +474,7 @@ function App() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center">
+                    <div className="flex flex-col gap-3 items-stretch">
                       <button
                         onClick={() => {
                           setNewPrescription({...newPrescription, patientId: p.id});
@@ -465,6 +486,18 @@ function App() {
                       >
                         <PlusCircle size={20} /> New Prescription
                       </button>
+                      {userRole === 'admin' && (
+                        <button
+                          onClick={() => openPaymentForm({
+                            patientId: p.id,
+                            patientName: p.name,
+                            notes: `Payment recorded for ${p.name}`,
+                          })}
+                          className="w-full md:w-auto bg-green-600 text-white px-6 py-3 rounded-2xl font-bold hover:bg-green-700 transition-all shadow-lg active:scale-95 flex items-center justify-center gap-2"
+                        >
+                          <DollarSign size={20} /> Record Payment
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -590,12 +623,27 @@ function App() {
                                 <p className="text-[8px] font-black text-blue-400 uppercase tracking-widest mb-1">Add Power</p>
                                 <p className="font-mono font-black text-blue-600 text-lg">+{presc.add}</p>
                               </div>
-                              {presc.notes && (
-                                <div className="flex-1 max-w-md text-left sm:text-right">
-                                  <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-1">Dispensing Notes</p>
-                                  <p className="text-sm text-gray-600 italic">"{presc.notes}"</p>
-                                </div>
-                              )}
+                              <div className="flex flex-col gap-3 items-start sm:items-end">
+                                {presc.notes && (
+                                  <div className="flex-1 max-w-md text-left sm:text-right">
+                                    <p className="text-[8px] font-black text-gray-400 uppercase tracking-widest mb-1">Dispensing Notes</p>
+                                    <p className="text-sm text-gray-600 italic">"{presc.notes}"</p>
+                                  </div>
+                                )}
+                                {userRole === 'admin' && (
+                                  <button
+                                    onClick={() => openPaymentForm({
+                                      patientId: p.id,
+                                      patientName: p.name,
+                                      prescriptionId: presc.id,
+                                      notes: `Payment for prescription on ${new Date(presc.date).toLocaleDateString()} (${p.name})`,
+                                    })}
+                                    className="bg-green-600 text-white px-4 py-2 rounded-xl font-bold hover:bg-green-700 transition-all shadow-md flex items-center gap-2"
+                                  >
+                                    <DollarSign size={16} /> Record Payment
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </div>
                         ))
@@ -1386,6 +1434,12 @@ function App() {
                         <p className="text-sm text-gray-500 flex items-center gap-2 mt-2 font-bold uppercase tracking-widest">
                           <Calendar size={14} className="text-blue-500" /> {new Date(payment.date).toLocaleDateString()}
                         </p>
+                        {(payment.patientId || payment.prescriptionId) && (
+                          <p className="text-xs text-gray-400 mt-2 font-medium">
+                            {payment.patientId && <span className="mr-3">Patient ID: {payment.patientId}</span>}
+                            {payment.prescriptionId && <span>Prescription ID: {payment.prescriptionId}</span>}
+                          </p>
+                        )}
                       </div>
                       <div className="flex items-center gap-4">
                         <div className={`px-6 py-3 rounded-xl font-black uppercase text-sm tracking-widest ${payment.method === 'mpesa' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'}`}>
@@ -1440,16 +1494,28 @@ function App() {
                   <h3 className="text-sm font-black text-blue-600 uppercase tracking-widest flex items-center gap-2">
                     <DollarSign size={16} /> Payment Details
                   </h3>
-                  <div>
-                    <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Patient Name *</label>
-                    <input
-                      required
-                      type="text"
-                      value={newPayment.patientName}
-                      onChange={e => setNewPayment({...newPayment, patientName: e.target.value})}
-                      placeholder="e.g. John Doe"
-                      className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Patient Name *</label>
+                      <input
+                        required
+                        type="text"
+                        value={newPayment.patientName}
+                        onChange={e => setNewPayment({...newPayment, patientName: e.target.value})}
+                        placeholder="e.g. John Doe"
+                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Linked Patient ID</label>
+                      <input
+                        type="text"
+                        value={newPayment.patientId}
+                        onChange={e => setNewPayment({...newPayment, patientId: e.target.value})}
+                        placeholder="Optional"
+                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                      />
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div>
@@ -1483,6 +1549,16 @@ function App() {
                       type="date"
                       value={newPayment.date}
                       onChange={e => setNewPayment({...newPayment, date: e.target.value})}
+                      className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Linked Prescription ID</label>
+                    <input
+                      type="text"
+                      value={newPayment.prescriptionId}
+                      onChange={e => setNewPayment({...newPayment, prescriptionId: e.target.value})}
+                      placeholder="Optional"
                       className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-gray-50/50"
                     />
                   </div>
