@@ -88,31 +88,40 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col w-full max-w-none p-0 overflow-x-hidden">
+    <div className="relative min-h-screen bg-slate-50 text-slate-900 flex flex-col w-full max-w-none overflow-x-hidden">
       {/* Navbar */}
-      <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-10">
+      <nav className="sticky top-0 z-20 border-b border-white/60 bg-white/80 shadow-sm backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
-            <div className="flex items-center gap-2 cursor-pointer" onClick={() => { setActiveTab('dashboard'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); }}>
-              <Clipboard className="text-blue-600 w-8 h-8" />
-              <span className="text-xl font-bold text-gray-900 tracking-tight">OptiCare</span>
+          <div className="flex h-18 items-center justify-between py-3 gap-4">
+            <div className="flex items-center gap-3 cursor-pointer" onClick={() => { setActiveTab('dashboard'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); }}>
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-500/20">
+                <Clipboard className="h-5 w-5" />
+              </div>
+              <div>
+                <span className="block text-xl font-black tracking-tight text-slate-900">OptiCare</span>
+                <span className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">Admin workspace</span>
+              </div>
+            </div>
+            <div className="hidden md:flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">
+              <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+              Live clinic admin
             </div>
             <div className="flex gap-2 sm:gap-4">
               <button
                 onClick={() => { setActiveTab('dashboard'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); }}
-                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'dashboard' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+                className={`px-4 py-2.5 text-sm font-semibold rounded-full transition-all ${activeTab === 'dashboard' ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}
               >
                 Dashboard
               </button>
               <button
                 onClick={() => { setActiveTab('patients'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); }}
-                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'patients' && !viewingPatientId ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+                className={`px-4 py-2.5 text-sm font-semibold rounded-full transition-all ${activeTab === 'patients' && !viewingPatientId ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}
               >
                 Patients
               </button>
               <button
                 onClick={() => { setActiveTab('prescriptions'); setViewingPatientId(null); setShowPatientForm(false); setShowPrescriptionForm(false); }}
-                className={`px-3 py-2 text-sm font-semibold rounded-lg transition-all ${activeTab === 'prescriptions' ? 'text-blue-600 bg-blue-50' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'}`}
+                className={`px-4 py-2.5 text-sm font-semibold rounded-full transition-all ${activeTab === 'prescriptions' ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}
               >
                 Prescriptions
               </button>
@@ -122,49 +131,42 @@ function App() {
       </nav>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+      <main className="relative flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-16 w-full">
 
         {/* DASHBOARD VIEW */}
         {activeTab === 'dashboard' && !showPatientForm && !showPrescriptionForm && !viewingPatientId && (
           <div className="animate-in fade-in duration-300">
-            <div className="mb-8 text-center sm:text-left">
-              <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Practice Dashboard</h2>
-              <p className="text-gray-500 mt-1">Practice summary and key indicators</p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10">
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
-                <div className="flex items-center gap-4">
-                  <div className="bg-blue-50 p-3 rounded-xl text-blue-600">
-                    <User size={24} />
+            <div className="mb-8 overflow-hidden rounded-[2rem] bg-gradient-to-r from-blue-600 via-indigo-600 to-slate-900 text-white shadow-2xl">
+              <div className="grid gap-8 p-8 lg:grid-cols-[1.5fr_1fr] lg:p-10">
+                <div className="space-y-5">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.24em] text-blue-100">
+                    Admin workspace
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-gray-500">Total Patients</p>
-                    <p className="text-2xl font-black text-gray-900">{patients.length}</p>
-                  </div>
-                </div>
-              </div>
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
-                <div className="flex items-center gap-4">
-                  <div className="bg-green-50 p-3 rounded-xl text-green-600">
-                    <FileText size={24} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-500">Total Prescriptions</p>
-                    <p className="text-2xl font-black text-gray-900">{prescriptions.length}</p>
-                  </div>
-                </div>
-              </div>
-              <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all">
-                <div className="flex items-center gap-4">
-                  <div className="bg-purple-50 p-3 rounded-xl text-purple-600">
-                    <PlusCircle size={24} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-500">New Patients (MTD)</p>
-                    <p className="text-2xl font-black text-gray-900">
-                      {patients.filter(p => new Date(p.createdAt).getMonth() === new Date().getMonth()).length}
+                    <h2 className="text-4xl font-black tracking-tight sm:text-5xl">Practice Dashboard</h2>
+                    <p className="mt-3 max-w-2xl text-sm leading-7 text-blue-100 sm:text-base">
+                      Track patient activity, prescriptions, and daily operations from one clean workspace.
                     </p>
+                  </div>
+                  <div className="flex flex-wrap gap-3 text-sm font-semibold">
+                    <span className="rounded-full bg-white/10 px-4 py-2 text-white/90">Patients: {patients.length}</span>
+                    <span className="rounded-full bg-white/10 px-4 py-2 text-white/90">Prescriptions: {prescriptions.length}</span>
+                    <span className="rounded-full bg-white/10 px-4 py-2 text-white/90">New this month: {patients.filter(p => new Date(p.createdAt).getMonth() === new Date().getMonth()).length}</span>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+                  <div className="rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur">
+                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-100">Total Patients</p>
+                    <p className="mt-3 text-3xl font-black">{patients.length}</p>
+                  </div>
+                  <div className="rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur">
+                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-100">Total Prescriptions</p>
+                    <p className="mt-3 text-3xl font-black">{prescriptions.length}</p>
+                  </div>
+                  <div className="rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur">
+                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-blue-100">This Month</p>
+                    <p className="mt-3 text-3xl font-black">{patients.filter(p => new Date(p.createdAt).getMonth() === new Date().getMonth()).length}</p>
                   </div>
                 </div>
               </div>
@@ -440,12 +442,12 @@ function App() {
           <div className="animate-in fade-in duration-300">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
               <div>
-                <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Patient Database</h2>
-                <p className="text-gray-500 mt-1">Manage patient records and clinical history</p>
+                <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">Patient Database</h2>
+                <p className="mt-1 text-slate-500">Manage patient records and clinical history</p>
               </div>
-              <button 
+              <button
                 onClick={() => setShowPatientForm(true)}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-lg active:scale-95"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-3 font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-700 active:scale-95"
               >
                 <UserPlus size={20} strokeWidth={2.5} />
                 New Patient
@@ -459,16 +461,16 @@ function App() {
                 placeholder="Search by name, phone or ID..." 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-12 pr-4 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white shadow-sm text-lg"
+                className="w-full rounded-2xl border border-slate-200 bg-white py-4 pl-12 pr-4 text-lg shadow-sm outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredPatients.length > 0 ? (
                 filteredPatients.map(patient => (
-                  <div key={patient.id} onClick={() => setViewingPatientId(patient.id)} className="bg-white rounded-3xl shadow-sm border border-gray-200 p-6 hover:shadow-xl hover:border-blue-100 transition-all group cursor-pointer active:scale-[0.98]">
+                  <div key={patient.id} onClick={() => setViewingPatientId(patient.id)} className="group cursor-pointer rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-blue-100 hover:shadow-xl active:scale-[0.98]">
                     <div className="flex justify-between items-start mb-6">
-                      <div className="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600 font-bold text-2xl shadow-inner border border-blue-50">
+                      <div className="w-14 h-14 rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-100 to-indigo-100 flex items-center justify-center text-2xl font-bold text-blue-700 shadow-inner">
                         {patient.name.charAt(0).toUpperCase()}
                       </div>
                       <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -480,7 +482,7 @@ function App() {
                             setActiveTab('prescriptions');
                           }}
                           title="New Prescription"
-                          className="p-2.5 text-green-600 hover:bg-green-50 rounded-xl transition-all"
+                          className="rounded-xl p-2.5 text-green-600 transition-all hover:bg-green-50"
                         >
                           <PlusCircle size={20} />
                         </button>
@@ -490,7 +492,7 @@ function App() {
                             handleDeletePatient(patient.id);
                           }}
                           title="Delete Record"
-                          className="p-2.5 text-red-400 hover:bg-red-50 rounded-xl transition-all"
+                          className="rounded-xl p-2.5 text-red-400 transition-all hover:bg-red-50"
                         >
                           <Trash2 size={20} />
                         </button>
@@ -705,13 +707,13 @@ function App() {
           <div className="animate-in fade-in duration-300">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
               <div>
-                <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Prescription Records</h2>
-                <p className="text-gray-500 mt-1">Review and manage clinical prescriptions</p>
+                <h2 className="text-3xl font-extrabold tracking-tight text-slate-900">Prescription Records</h2>
+                <p className="mt-1 text-slate-500">Review and manage clinical prescriptions</p>
               </div>
               <button 
                 onClick={() => setShowPrescriptionForm(true)}
                 disabled={patients.length === 0}
-                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-3 font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <PlusCircle size={20} strokeWidth={2.5} />
                 New Prescription
@@ -721,18 +723,18 @@ function App() {
             <div className="space-y-6">
               {filteredPrescriptions.length > 0 ? (
                 filteredPrescriptions.map(presc => (
-                  <div key={presc.id} className="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden group hover:shadow-md transition-all">
+                  <div key={presc.id} className="group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl">
                     <div className="p-6 sm:p-10">
                       <div className="flex flex-col sm:flex-row justify-between items-start gap-6 mb-8">
                         <div>
-                          <h3 className="text-2xl font-black text-gray-900 group-hover:text-blue-600 transition-colors">{presc.patient?.name}</h3>
+                          <h3 className="text-2xl font-black tracking-tight text-slate-900 transition-colors group-hover:text-blue-600">{presc.patient?.name}</h3>
                           <p className="text-sm text-gray-500 flex items-center gap-2 mt-2 font-bold uppercase tracking-widest">
                             <Calendar size={14} className="text-blue-500" /> Issued on {new Date(presc.date).toLocaleDateString()}
                           </p>
                         </div>
                         <button 
                           onClick={() => handleDeletePrescription(presc.id)}
-                          className="p-3 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-2xl opacity-0 group-hover:opacity-100 transition-all"
+                          className="rounded-2xl p-3 text-red-300 opacity-0 transition-all hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"
                         >
                           <Trash2 size={24} />
                         </button>
