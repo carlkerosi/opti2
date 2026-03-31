@@ -25,11 +25,12 @@ function App() {
   const [viewingPatientId, setViewingPatientId] = useState(null)
 
   // Patient Form State
-  const [newPatient, setNewPatient] = useState({ 
+  const [newPatient, setNewPatient] = useState({
     name: '', dob: '', phone: '', email: '', notes: '',
     sphereL: '0.00', cylinderL: '0.00', axisL: '0',
     sphereR: '0.00', cylinderR: '0.00', axisR: '0',
-    add: '0.00', frameType: '', lensType: ''
+    add: '0.00', frameType: '', lensType: '',
+    paymentAmount: '', paymentMethod: 'cash', paymentNotes: ''
   })
   
   // Prescription Form State
@@ -75,13 +76,31 @@ function App() {
 
   const handleAddPatient = (e) => {
     e.preventDefault()
-    const patientToAdd = { ...newPatient, id: Date.now().toString(), createdAt: new Date().toISOString() }
+    const patientId = Date.now().toString()
+    const patientToAdd = { ...newPatient, id: patientId, createdAt: new Date().toISOString() }
     setPatients([...patients, patientToAdd])
-    setNewPatient({ 
+
+    if (newPatient.paymentAmount && parseFloat(newPatient.paymentAmount) > 0) {
+      const paymentToAdd = {
+        id: `${patientId}-payment`,
+        patientId,
+        prescriptionId: '',
+        patientName: newPatient.name,
+        amount: newPatient.paymentAmount,
+        method: newPatient.paymentMethod,
+        date: new Date().toISOString().split('T')[0],
+        notes: newPatient.paymentNotes || `Initial payment for ${newPatient.name}`,
+        createdAt: new Date().toISOString(),
+      }
+      setPayments([...payments, paymentToAdd])
+    }
+
+    setNewPatient({
       name: '', dob: '', phone: '', email: '', notes: '',
       sphereL: '0.00', cylinderL: '0.00', axisL: '0',
       sphereR: '0.00', cylinderR: '0.00', axisR: '0',
-      add: '0.00', frameType: '', lensType: ''
+      add: '0.00', frameType: '', lensType: '',
+      paymentAmount: '', paymentMethod: 'cash', paymentNotes: ''
     })
     setShowPatientForm(false)
     setActiveTab('patients')
@@ -880,8 +899,8 @@ function App() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div>
                       <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Frame Type / Material</label>
-                      <input 
-                        type="text" 
+                      <input
+                        type="text"
                         value={newPatient.frameType}
                         onChange={e => setNewPatient({...newPatient, frameType: e.target.value})}
                         placeholder="e.g. Titanium Rimless"
@@ -890,8 +909,8 @@ function App() {
                     </div>
                     <div>
                       <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Lens Type / Coating</label>
-                      <input 
-                        type="text" 
+                      <input
+                        type="text"
                         value={newPatient.lensType}
                         onChange={e => setNewPatient({...newPatient, lensType: e.target.value})}
                         placeholder="e.g. Progressive Blue-Cut"
@@ -901,11 +920,50 @@ function App() {
                   </div>
                   <div>
                     <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Clinical Notes & Observations</label>
-                    <textarea 
+                    <textarea
                       rows={4}
                       value={newPatient.notes}
                       onChange={e => setNewPatient({...newPatient, notes: e.target.value})}
                       placeholder="Enter any specific clinical observations, previous history or allergies..."
+                      className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all bg-gray-50/50 resize-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-6 pt-10 border-t border-gray-100">
+                  <h3 className="text-sm font-black text-green-600 uppercase tracking-widest flex items-center gap-2">
+                    <DollarSign size={16} /> Payment Details
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Payment Amount (KES)</label>
+                      <input
+                        type="number"
+                        value={newPatient.paymentAmount}
+                        onChange={e => setNewPatient({...newPatient, paymentAmount: e.target.value})}
+                        placeholder="Optional"
+                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all bg-gray-50/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Payment Method</label>
+                      <select
+                        value={newPatient.paymentMethod}
+                        onChange={e => setNewPatient({...newPatient, paymentMethod: e.target.value})}
+                        className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all bg-gray-50/50"
+                      >
+                        <option value="cash">Cash</option>
+                        <option value="mpesa">Mpesa</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Payment Notes</label>
+                    <textarea
+                      rows={3}
+                      value={newPatient.paymentNotes}
+                      onChange={e => setNewPatient({...newPatient, paymentNotes: e.target.value})}
+                      placeholder="Optional payment notes"
                       className="w-full px-5 py-4 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all bg-gray-50/50 resize-none"
                     />
                   </div>
