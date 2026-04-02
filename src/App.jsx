@@ -1,10 +1,11 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { PlusCircle, Search, User, Clipboard, UserPlus, FileText, Trash2, Calendar, Phone, Mail, X, ArrowLeft, ShoppingCart, DollarSign, Lock, LogOut, Package } from 'lucide-react'
-import { useLocalStorage } from './useLocalStorage'
+import { collection, deleteDoc, doc, getDocs, setDoc, updateDoc } from 'firebase/firestore'
+import { db } from './firebase'
 
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useLocalStorage('opticare-login', false)
-  const [userRole, setUserRole] = useLocalStorage('opticare-role', null) // 'admin' or 'optician'
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const [userRole, setUserRole] = useState(null)
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [selectedRole, setSelectedRole] = useState(null) // 'admin' or 'optician' - for role selection
@@ -12,10 +13,11 @@ function App() {
   const OPTICIAN_PASSWORD = 'optician123'
 
   const [activeTab, setActiveTab] = useState('dashboard')
-  const [patients, setPatients] = useLocalStorage('opticare-patients', [])
-  const [prescriptions, setPrescriptions] = useLocalStorage('opticare-prescriptions', [])
-  const [frames, setFrames] = useLocalStorage('opticare-frames', [])
-  const [payments, setPayments] = useLocalStorage('opticare-payments', [])
+  const [patients, setPatients] = useState([])
+  const [prescriptions, setPrescriptions] = useState([])
+  const [frames, setFrames] = useState([])
+  const [payments, setPayments] = useState([])
+  const [loadingData, setLoadingData] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [showPatientForm, setShowPatientForm] = useState(false)
   const [showPrescriptionForm, setShowPrescriptionForm] = useState(false)
@@ -58,10 +60,43 @@ function App() {
     notes: ''
   })
 
+  useEffect(() => {
+    if (!isLoggedIn) return
+
+    const loadData = async () => {
+      setLoadingData(true)
+      try {
+        const [patientSnap, prescriptionSnap, frameSnap, paymentSnap] = await Promise.all([
+          getDocs(collection(db, 'patients')),
+          getDocs(collection(db, 'prescriptions')),
+          getDocs(collection(db, 'frames')),
+          getDocs(collection(db, 'payments')),
+        ])
+
+        setPatients(patientSnap.docs.map(d => ({ id: d.id, ...d.data() })))
+        setPrescriptions(prescriptionSnap.docs.map(d => ({ id: d.id, ...d.data() })))
+        setFrames(frameSnap.docs.map(d => ({ id: d.id, ...d.data() })))
+        setPayments(paymentSnap.docs.map(d => ({ id: d.id, ...d.data() })))
+      } finally {
+        setLoadingData(false)
+      }
+    }
+
+    loadData()
+  }, [isLoggedIn])
+
+  if (isLoggedIn && loadingData) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center text-gray-500 font-semibold">Loading Firebase data...</div>
+      </div>
+    )
+  }
+
   // Filtered Patients
   const filteredPatients = useMemo(() => {
-    return patients.filter(p => 
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    return patients.filter(p =>
+      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.phone.includes(searchTerm)
     )
   }, [patients, searchTerm])
@@ -74,24 +109,33 @@ function App() {
     })).filter(pr => pr.patient)
   }, [prescriptions, patients])
 
-  const handleAddPatient = (e) => {
+  const handleAddPatient = async (e) => {
     e.preventDefault()
     const patientId = Date.now().toString()
-    const patientToAdd = { ...newPatient, id: patientId, createdAt: new Date().toISOString() }
+    const createdAt = new Date().toISOString()
+    const { paymentAmount, paymentMethod, paymentNotes, ...patientFields } = newPatient
+    const patientToAdd = { ...patientFields, id: patientId, createdAt }
+
+    await setDoc(doc(db, 'patients', patientId), {
+      ...patientFields,
+      createdAt,
+    })
+
     setPatients([...patients, patientToAdd])
 
-    if (newPatient.paymentAmount && parseFloat(newPatient.paymentAmount) > 0) {
+    if (paymentAmount && parseFloat(paymentAmount) > 0) {
       const paymentToAdd = {
         id: `${patientId}-payment`,
         patientId,
         prescriptionId: '',
-        patientName: newPatient.name,
-        amount: newPatient.paymentAmount,
-        method: newPatient.paymentMethod,
+        patientName: patientFields.name,
+        amount: paymentAmount,
+        method: paymentMethod,
         date: new Date().toISOString().split('T')[0],
-        notes: newPatient.paymentNotes || `Initial payment for ${newPatient.name}`,
-        createdAt: new Date().toISOString(),
+        notes: paymentNotes || `Initial payment for ${patientFields.name}`,
+        createdAt,
       }
+      await setDoc(doc(db, 'payments', paymentToAdd.id), paymentToAdd)
       setPayments([...payments, paymentToAdd])
     }
 
@@ -106,16 +150,24 @@ function App() {
     setActiveTab('patients')
   }
 
-  const handleDeletePatient = (id) => {
+  const handleDeletePatient = async (id) => {
     if (confirm('Are you sure you want to delete this patient and all their prescriptions?')) {
+      await Promise.all([
+        deleteDoc(doc(db, 'patients', id)),
+        ...prescriptions.filter(pr => pr.patientId === id).map(pr => deleteDoc(doc(db, 'prescriptions', pr.id))),
+        ...payments.filter(payment => payment.patientId === id).map(payment => deleteDoc(doc(db, 'payments', payment.id))),
+      ])
       setPatients(patients.filter(p => p.id !== id))
       setPrescriptions(prescriptions.filter(pr => pr.patientId !== id))
+      setPayments(payments.filter(payment => payment.patientId !== id))
     }
   }
 
-  const handleAddPrescription = (e) => {
+  const handleAddPrescription = async (e) => {
     e.preventDefault()
-    const prescriptionToAdd = { ...newPrescription, id: Date.now().toString(), createdAt: new Date().toISOString() }
+    const createdAt = new Date().toISOString()
+    const prescriptionToAdd = { ...newPrescription, id: Date.now().toString(), createdAt }
+    await setDoc(doc(db, 'prescriptions', prescriptionToAdd.id), prescriptionToAdd)
     setPrescriptions([...prescriptions, prescriptionToAdd])
     setNewPrescription({
       patientId: '',
@@ -128,44 +180,55 @@ function App() {
     setActiveTab('prescriptions')
   }
 
-  const handleDeletePrescription = (id) => {
+  const handleDeletePrescription = async (id) => {
     if (confirm('Are you sure you want to delete this prescription?')) {
+      await deleteDoc(doc(db, 'prescriptions', id))
       setPrescriptions(prescriptions.filter(pr => pr.id !== id))
     }
   }
 
-  const handleAddFrame = (e) => {
+  const handleAddFrame = async (e) => {
     e.preventDefault()
-    const frameToAdd = { ...newFrame, id: Date.now().toString(), createdAt: new Date().toISOString() }
+    const createdAt = new Date().toISOString()
+    const frameToAdd = { ...newFrame, id: Date.now().toString(), createdAt }
+    await setDoc(doc(db, 'frames', frameToAdd.id), frameToAdd)
     setFrames([...frames, frameToAdd])
     setNewFrame({ name: '', material: '', color: '', buyingPrice: '0', sellingPrice: '0', quantity: '0' })
     setShowFrameForm(false)
     setActiveTab('frames')
   }
 
-  const handleDeleteFrame = (id) => {
+  const handleDeleteFrame = async (id) => {
     if (confirm('Are you sure you want to delete this frame from inventory?')) {
+      await deleteDoc(doc(db, 'frames', id))
       setFrames(frames.filter(f => f.id !== id))
     }
   }
 
-  const handleRestockFrame = (id, amount) => {
-    setFrames(frames.map(f =>
+  const handleRestockFrame = async (id, amount) => {
+    const updatedFrames = frames.map(f =>
       f.id === id ? { ...f, quantity: (parseInt(f.quantity) + parseInt(amount)).toString() } : f
-    ))
+    )
+    setFrames(updatedFrames)
+    const updatedFrame = updatedFrames.find(f => f.id === id)
+    if (updatedFrame) {
+      await updateDoc(doc(db, 'frames', id), { quantity: updatedFrame.quantity })
+    }
   }
 
-  const handleAddPayment = (e) => {
+  const handleAddPayment = async (e) => {
     e.preventDefault()
     const paymentToAdd = { ...newPayment, id: Date.now().toString(), createdAt: new Date().toISOString() }
+    await setDoc(doc(db, 'payments', paymentToAdd.id), paymentToAdd)
     setPayments([...payments, paymentToAdd])
     setNewPayment({ patientId: '', prescriptionId: '', patientName: '', amount: '0', method: 'cash', date: new Date().toISOString().split('T')[0], notes: '' })
     setShowPaymentForm(false)
     setActiveTab('payments')
   }
 
-  const handleDeletePayment = (id) => {
+  const handleDeletePayment = async (id) => {
     if (confirm('Are you sure you want to delete this payment record?')) {
+      await deleteDoc(doc(db, 'payments', id))
       setPayments(payments.filter(p => p.id !== id))
     }
   }
@@ -431,7 +494,7 @@ function App() {
               <div className="space-y-6">
                 <h3 className="text-xl font-bold text-gray-900 px-1">Recent Enrollments</h3>
                 <div className="bg-white rounded-2xl border border-gray-200 divide-y shadow-sm overflow-hidden">
-                  {[...patients].sort((a,b) => b.id - a.id).slice(0, 5).map(p => (
+                  {[...patients].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5).map(p => (
                     <div key={p.id} className="p-4 flex items-center justify-between hover:bg-gray-50 transition-colors cursor-pointer group" onClick={() => { setViewingPatientId(p.id); setActiveTab('patients'); }}>
                       <div className="flex items-center gap-4">
                         <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600 font-bold text-lg shadow-inner">
