@@ -86,14 +86,6 @@ function App() {
     loadData()
   }, [isLoggedIn])
 
-  if (isLoggedIn && loadingData) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center text-gray-500 font-semibold">Loading Firebase data...</div>
-      </div>
-    )
-  }
-
   // Filtered Patients
   const filteredPatients = useMemo(() => {
     return patients.filter(p =>
@@ -109,6 +101,14 @@ function App() {
       patient: patients.find(p => p.id === pr.patientId)
     })).filter(pr => pr.patient)
   }, [prescriptions, patients])
+
+  if (isLoggedIn && loadingData) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center text-gray-500 font-semibold">Loading Firebase data...</div>
+      </div>
+    )
+  }
 
   const handleAddPatient = async (e) => {
     e.preventDefault()
