@@ -2,10 +2,11 @@ import { useState, useMemo, useEffect } from 'react'
 import { PlusCircle, Search, User, Clipboard, UserPlus, FileText, Trash2, Calendar, Phone, Mail, X, ArrowLeft, ShoppingCart, DollarSign, Lock, LogOut, Package } from 'lucide-react'
 import { collection, deleteDoc, doc, getDocs, setDoc, updateDoc } from 'firebase/firestore'
 import { db } from './firebase'
+import { useLocalStorage } from './useLocalStorage'
 
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [userRole, setUserRole] = useState(null)
+  const [isLoggedIn, setIsLoggedIn] = useLocalStorage('opticare-login', true)
+  const [userRole, setUserRole] = useLocalStorage('opticare-role', 'admin')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [selectedRole, setSelectedRole] = useState(null) // 'admin' or 'optician' - for role selection
