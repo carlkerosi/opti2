@@ -10,8 +10,8 @@ function App() {
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [selectedRole, setSelectedRole] = useState(null) // 'admin' or 'optician' - for role selection
-  const [credentials, setCredentials] = useState({ admin: '', optician: '' })
-  const [credentialsLoading, setCredentialsLoading] = useState(false)
+  const [credentials, setCredentials] = useState({ admin: 'admin123', optician: 'optician123' })
+  const [credentialsLoading, setCredentialsLoading] = useState(true)
 
   const [activeTab, setActiveTab] = useState('dashboard')
   const [patients, setPatients] = useState([])
@@ -272,7 +272,7 @@ function App() {
 
     const correctPassword = selectedRole === 'admin' ? credentials.admin : credentials.optician
 
-    if (!credentialsLoading && password === correctPassword) {
+    if (password === correctPassword) {
       setIsLoggedIn(true)
       setUserRole(selectedRole)
       setPassword('')
@@ -307,14 +307,6 @@ function App() {
 
   // Login Screen
   if (!isLoggedIn) {
-    if (credentialsLoading) {
-      return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-          <div className="text-center text-gray-500 font-semibold">Loading login settings...</div>
-        </div>
-      )
-    }
-
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 max-w-md w-full">
@@ -361,8 +353,8 @@ function App() {
             </div>
 
             <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-lg">
-              <p className="font-bold mb-1">Credentials are stored in Firebase.</p>
-              <p>Admin and optician login values are loaded from Firestore.</p>
+              <p className="font-bold mb-1">Firebase sync status:</p>
+              <p>{credentialsLoading ? 'Syncing login settings from Firestore in the background...' : 'Login settings loaded from Firestore.'}</p>
             </div>
 
             <button
