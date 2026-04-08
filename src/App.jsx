@@ -10,8 +10,8 @@ function App() {
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [selectedRole, setSelectedRole] = useState(null) // 'admin' or 'optician' - for role selection
-  const ADMIN_PASSWORD = 'admin123'
-  const OPTICIAN_PASSWORD = 'optician123'
+  const [credentials, setCredentials] = useState({ admin: '', optician: '' })
+  const [credentialsLoading, setCredentialsLoading] = useState(false)
 
   const [activeTab, setActiveTab] = useState('dashboard')
   const [patients, setPatients] = useState([])
@@ -60,6 +60,35 @@ function App() {
     date: new Date().toISOString().split('T')[0],
     notes: ''
   })
+
+  useEffect(() => {
+    const loadCredentials = async () => {
+      setCredentialsLoading(true)
+      try {
+        const credentialSnap = await getDocs(collection(db, 'credentials'))
+        if (credentialSnap.empty) {
+          const defaults = [
+            { id: 'admin', role: 'admin', password: 'admin123' },
+            { id: 'optician', role: 'optician', password: 'optician123' },
+          ]
+          await Promise.all(defaults.map(credential => setDoc(doc(db, 'credentials', credential.id), credential)))
+          setCredentials({ admin: 'admin123', optician: 'optician123' })
+        } else {
+          const nextCredentials = { admin: '', optician: '' }
+          credentialSnap.docs.forEach(d => {
+            const data = d.data()
+            if (data.role === 'admin') nextCredentials.admin = data.password || ''
+            if (data.role === 'optician') nextCredentials.optician = data.password || ''
+          })
+          setCredentials(nextCredentials)
+        }
+      } finally {
+        setCredentialsLoading(false)
+      }
+    }
+
+    loadCredentials()
+  }, [])
 
   useEffect(() => {
     if (!isLoggedIn) return
@@ -241,9 +270,9 @@ function App() {
       return
     }
 
-    const correctPassword = selectedRole === 'admin' ? ADMIN_PASSWORD : OPTICIAN_PASSWORD
+    const correctPassword = selectedRole === 'admin' ? credentials.admin : credentials.optician
 
-    if (password === correctPassword) {
+    if (!credentialsLoading && password === correctPassword) {
       setIsLoggedIn(true)
       setUserRole(selectedRole)
       setPassword('')
@@ -278,6 +307,14 @@ function App() {
 
   // Login Screen
   if (!isLoggedIn) {
+    if (credentialsLoading) {
+      return (
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+          <div className="text-center text-gray-500 font-semibold">Loading login settings...</div>
+        </div>
+      )
+    }
+
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 max-w-md w-full">
@@ -324,9 +361,8 @@ function App() {
             </div>
 
             <div className="text-xs text-gray-500 bg-gray-50 p-3 rounded-lg">
-              <p className="font-bold mb-1">Demo Credentials:</p>
-              <p>Admin: admin123</p>
-              <p>Optician: optician123</p>
+              <p className="font-bold mb-1">Credentials are stored in Firebase.</p>
+              <p>Admin and optician login values are loaded from Firestore.</p>
             </div>
 
             <button
