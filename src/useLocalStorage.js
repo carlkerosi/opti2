@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+
 export function useLocalStorage(key, initialValue) {
   const [storedValue, setStoredValue] = useState(() => {
     try {
